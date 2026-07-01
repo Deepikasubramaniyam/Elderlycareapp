@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>CareBand - Caregiver Dashboard</title>
+
+<style>
+body{
+    margin:0;
+    font-family:Arial;
+    background:#f4f6fb;
+}
+
+header{
+    background:#d32f2f;
+    color:white;
+    padding:18px;
+    text-align:center;
+    font-size:22px;
+    font-weight:bold;
+}
+
+.container{
+    padding:15px;
+    max-width:900px;
+    margin:auto;
+}
+
+.card{
+    background:white;
+    padding:15px;
+    border-radius:12px;
+    margin-bottom:15px;
+    box-shadow:0 3px 10px rgba(0,0,0,0.1);
+}
+
+.alert{
+    border-left:6px solid #ff5252;
+}
+
+button{
+    padding:10px;
+    border:none;
+    border-radius:8px;
+    margin:5px 5px 0 0;
+    cursor:pointer;
+    font-weight:bold;
+}
+
+.map{ background:#1976d2; color:white; }
+.accept{ background:#2e7d32; color:white; }
+.resolve{ background:#6a1b9a; color:white; }
+.logout{ background:#212121; color:white; width:100%; padding:12px; }
+
+.status{ font-weight:bold; color:#e65100; }
+</style>
+</head>
+
+<body>
+
+<header>❤️ CareBand - Caregiver Dashboard</header>
+
+<div class="container">
+
+<h2 id="welcome">Loading caregiver...</h2>
+
+<div id="alerts"></div>
+
+<button class="logout" onclick="logout()">🚪 Logout</button>
+
+</div>
+
+<!-- 🔊 ALERT SOUND -->
+<audio id="alertSound">
+    <source src="../sounds/alert.mp3" type="audio/mpeg">
+</audio>
+
+<script type="module">
+
+import { auth, db } from "./firebaseconfig.js";
+import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { ref, onValue, update, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+const alertContainer = document.getElementById("alerts");
+
+// ================= ALERT SOUND =================
+const sound = new Audio("../sounds/alert.mp3");
+sound.preload = "auto";
+sound.load();
+
+// Enable audio after first click
+document.addEventListener("click", () => {
+
+    sound.play()
+        .then(() => {
+            sound.pause();
+            sound.currentTime = 0;
+        })
+        .catch(() => {});
+
+}, { once: true });
+
+// Track alerts
+let previousAlertIds = new Set();
+
+// ================= LOGIN =================
+onAuthStateChanged(auth, (user) => {
+
+    if (user) {
+
+        document.getElementById("welcome").innerText =
+        "👋 Welcome Caregiver";
+
+        loadAlerts();
+
+    }
+    else{
+
+        window.location.href="login.html";
+
+    }
+
+});
+
+// ================= LOAD ALERTS =================
+function loadAlerts(){
+
+    const alertRef = ref(db,"alerts");
+
+    onValue(alertRef,(snapshot)=>{
+
+        let html="";
+        let currentAlertIds=new Set();
+        let hasNewAlert=false;
+
+        snapshot.forEach((child)=>{
+
+            const id=child.key;
+            const data=child.val();
+
+            currentAlertIds.add(id);
+
+            if(!previousAlertIds.has(id)){
+                hasNewAlert=true;
+            }
+
+            html+=`
+
+            <div class="card alert">
+
+            <h3>🚨 Emergency Alert</h3>
+
+            <p><b>Elder:</b> ${data.elderlyName || "Unknown"}</p>
+
+            <p><b>Message:</b> ${data.message || "NEED IMMEDIATE HELP"}</p>
+
+            <p><b>Time:</b> ${data.time}</p>
+
+            <p><b>Status:</b>
+            <span class="status">${data.status}</span>
+            </p>
+
+            <p><b>Latitude:</b> ${data.latitude}</p>
+
+            <p><b>Longitude:</b> ${data.longitude}</p>
+
+            <button class="map"
+            onclick="viewMap(${data.latitude},${data.longitude})">
+
+            📍 View Location
+
+            </button>
+
+            <button class="accept"
+            onclick="acceptAlert('${id}')">
+
+            ✅ Accept
+
+            </button>
+
+            <button class="resolve"
+            onclick="resolveAlert('${id}')">
+
+            ✔ Resolve
+
+            </button>
+
+            </div>
+
+            `;
+
+        });
+
+        alertContainer.innerHTML=html;
+
+        // 🔊 Play sound only when NEW alert arrives
+        if(hasNewAlert){
+
+            sound.pause();
+            sound.currentTime=0;
+
+            sound.play()
+            .then(()=>{
+                console.log("🔊 Emergency Alert Sound Played");
+            })
+            .catch((err)=>{
+                console.log("Audio Error:",err);
+            });
+
+        }
+
+        previousAlertIds=currentAlertIds;
+
+    });
+
+}
+
+// ================= GOOGLE MAP =================
+window.viewMap=function(lat,lng){
+
+window.open(`https://www.google.com/maps?q=${lat},${lng}`,"_blank");
+
+}
+
+// ================= ACCEPT =================
+window.acceptAlert=function(id){
+
+sound.pause();
+sound.currentTime=0;
+
+update(ref(db,"alerts/"+id),{
+
+status:"🟢 Caregiver is on the way"
+
+});
+
+}
+
+// ================= RESOLVE =================
+window.resolveAlert=function(id){
+
+sound.pause();
+sound.currentTime=0;
+
+update(ref(db,"alerts/"+id),{
+
+status:"✔ Resolved"
+
+}).then(()=>{
+
+setTimeout(()=>{
+
+remove(ref(db,"alerts/"+id));
+
+},2000);
+
+});
+
+}
+
+// ================= LOGOUT =================
+window.logout=function(){
+
+signOut(auth).then(()=>{
+
+window.location.href="login.html";
+
+});
+
+}
+
+</script>
+
+</body>
+</html>

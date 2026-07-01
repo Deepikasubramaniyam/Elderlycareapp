@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>CareBand - Login</title>
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Arial,Helvetica,sans-serif;
+}
+
+body{
+background:#eef4ff;
+display:flex;
+justify-content:center;
+align-items:center;
+min-height:100vh;
+padding:20px;
+}
+
+.container{
+width:100%;
+max-width:400px;
+background:white;
+padding:30px;
+border-radius:20px;
+box-shadow:0 10px 25px rgba(0,0,0,.15);
+}
+
+.logo{
+font-size:55px;
+text-align:center;
+margin-bottom:10px;
+}
+
+h1{
+text-align:center;
+color:#1565C0;
+margin-bottom:5px;
+}
+
+.subtitle{
+text-align:center;
+color:#777;
+margin-bottom:20px;
+}
+
+input{
+width:100%;
+padding:13px;
+margin-top:15px;
+border:1px solid #ccc;
+border-radius:10px;
+font-size:15px;
+}
+
+.password-box{
+position:relative;
+}
+
+.password-box span{
+position:absolute;
+right:15px;
+top:28px;
+cursor:pointer;
+font-size:18px;
+}
+
+.options{
+display:flex;
+justify-content:space-between;
+margin-top:15px;
+font-size:14px;
+}
+
+button{
+width:100%;
+padding:14px;
+margin-top:20px;
+background:#1565C0;
+color:white;
+border:none;
+border-radius:10px;
+font-size:17px;
+cursor:pointer;
+}
+
+button:hover{
+background:#0d47a1;
+}
+
+#msg{
+margin-top:15px;
+text-align:center;
+font-weight:bold;
+}
+
+.register{
+text-align:center;
+margin-top:20px;
+}
+
+.register a{
+text-decoration:none;
+color:#1565C0;
+font-weight:bold;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="logo">
+❤️
+</div>
+
+<h1>CareBand</h1>
+
+<p class="subtitle">
+Welcome Back
+</p>
+
+<input
+type="email"
+id="email"
+placeholder="Email">
+
+<div class="password-box">
+
+<input
+type="password"
+id="password"
+placeholder="Password">
+
+<span onclick="togglePassword()">👁️</span>
+
+</div>
+
+<div class="options">
+
+<label>
+
+<input type="checkbox" id="remember">
+
+Remember Me
+
+</label>
+
+</div>
+
+<button onclick="loginUser()">
+
+Login
+
+</button>
+
+<p id="msg"></p>
+
+<div class="register">
+
+Don't have an account?
+
+<a href="register.html">
+
+Register
+
+</a>
+
+</div>
+
+</div>
+
+<script type="module">
+
+import { auth, db } from "./firebaseconfig.js";
+
+import {
+
+signInWithEmailAndPassword
+
+}
+
+from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+import {
+
+ref,
+get
+
+}
+
+from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+window.togglePassword=function(){
+
+const p=document.getElementById("password");
+
+if(p.type==="password"){
+
+p.type="text";
+
+}else{
+
+p.type="password";
+
+}
+
+}
+
+window.loginUser=function(){
+
+const email=document.getElementById("email").value.trim();
+
+const password=document.getElementById("password").value;
+
+const msg=document.getElementById("msg");
+
+msg.style.color="red";
+
+if(email==""||password==""){
+
+msg.innerHTML="Please fill all fields";
+
+return;
+
+}
+
+signInWithEmailAndPassword(auth,email,password)
+
+.then(async(userCredential)=>{
+
+const uid=userCredential.user.uid;
+
+const snapshot=await get(ref(db,"users/"+uid));
+
+const user=snapshot.val();
+
+msg.style.color="green";
+
+msg.innerHTML="Login Successful";
+
+setTimeout(()=>{
+
+if(user.role==="elderly"){
+
+window.location.href="elderlydashboard.html";
+
+}
+
+else if(user.role==="caregiver"){
+
+window.location.href="caregiverdashboard.html";
+
+}
+
+else{
+
+window.location.href="volunteerdashboard.html";
+
+}
+
+},1000);
+
+})
+
+.catch((error)=>{
+
+msg.innerHTML=error.message;
+
+});
+
+}
+
+</script>
+
+</body>
+
+</html>

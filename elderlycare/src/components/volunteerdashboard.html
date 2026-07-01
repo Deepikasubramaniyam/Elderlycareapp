@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Volunteer Dashboard</title>
+
+<style>
+body{
+font-family:Arial;
+background:#f2f6ff;
+margin:0;
+padding:0;
+}
+
+header{
+background:#2e7d32;
+color:white;
+padding:20px;
+text-align:center;
+font-size:22px;
+font-weight:bold;
+}
+
+.container{
+width:95%;
+max-width:600px;
+margin:auto;
+padding:15px;
+}
+
+.card{
+background:white;
+padding:15px;
+margin:15px 0;
+border-radius:12px;
+box-shadow:0 2px 10px rgba(0,0,0,0.1);
+}
+
+.btn{
+padding:10px;
+margin:5px;
+border:none;
+border-radius:8px;
+cursor:pointer;
+color:white;
+}
+
+.accept{background:#1976d2;}
+.resolve{background:#d32f2f;}
+.map{background:#6a1b9a;}
+
+.status{
+font-weight:bold;
+color:#2e7d32;
+}
+</style>
+</head>
+
+<body>
+
+<header>🧑‍🤝‍🧑 Volunteer Dashboard</header>
+
+<div class="container" id="alertsContainer">
+Loading alerts...
+</div>
+
+<script type="module">
+
+import { auth, db } from "./firebaseconfig.js";
+
+import {
+ref,
+onValue,
+update,
+remove
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+const container = document.getElementById("alertsContainer");
+
+
+// ================= LOAD ALERTS =================
+function loadAlerts() {
+
+const alertRef = ref(db, "alerts");
+
+onValue(alertRef, (snapshot) => {
+
+container.innerHTML = "";
+
+snapshot.forEach((child) => {
+
+const id = child.key;
+const data = child.val();
+
+container.innerHTML += `
+<div class="card">
+
+<h3>🚨 Emergency Alert</h3>
+
+<p><b>Elder:</b> ${data.elderlyName || "Unknown"}</p>
+<p><b>Message:</b> ${data.message}</p>
+<p><b>Status:</b> <span class="status">${data.status}</span></p>
+<p><b>Time:</b> ${data.time}</p>
+
+<button class="btn map"
+onclick="viewMap(${data.latitude},${data.longitude})">
+📍 View Location
+</button>
+
+<button class="btn accept"
+onclick="acceptAlert('${id}')">
+✅ Accept
+</button>
+
+<button class="btn resolve"
+onclick="resolveAlert('${id}')">
+✔ Resolve
+</button>
+
+</div>
+`;
+});
+
+});
+
+}
+
+
+// ================= MAP =================
+window.viewMap = function(lat, lon) {
+
+if (!lat || !lon) return;
+
+window.open(`https://www.google.com/maps?q=${lat},${lon}`, "_blank");
+
+}
+
+
+// ================= ACCEPT =================
+window.acceptAlert = function(id) {
+
+update(ref(db, "alerts/" + id), {
+status: "🟢 Volunteer is on the way"
+});
+
+}
+
+
+// ================= RESOLVE + AUTO DELETE =================
+window.resolveAlert = function(id) {
+
+update(ref(db, "alerts/" + id), {
+status: "✔ Resolved"
+}).then(() => {
+
+setTimeout(() => {
+remove(ref(db, "alerts/" + id));
+}, 3000);
+
+});
+
+}
+
+
+// start
+loadAlerts();
+
+</script>
+
+</body>
+</html>

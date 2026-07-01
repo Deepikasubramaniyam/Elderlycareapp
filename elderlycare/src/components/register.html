@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CareBand - Register</title>
+
+    <style>
+        *{
+            margin:0;
+            padding:0;
+            box-sizing:border-box;
+            font-family:Arial, Helvetica, sans-serif;
+        }
+
+        body{
+            background:#eef4ff;
+            display:flex;
+            justify-content:center;
+            align-items:center;
+            min-height:100vh;
+            padding:20px;
+        }
+
+        .container{
+            width:100%;
+            max-width:420px;
+            background:#fff;
+            border-radius:20px;
+            padding:25px;
+            box-shadow:0 10px 25px rgba(0,0,0,.15);
+        }
+
+        h1{
+            text-align:center;
+            color:#0d6efd;
+            margin-bottom:5px;
+        }
+
+        .subtitle{
+            text-align:center;
+            color:gray;
+            margin-bottom:20px;
+        }
+
+        input,select{
+            width:100%;
+            padding:13px;
+            margin-top:12px;
+            border:1px solid #ccc;
+            border-radius:10px;
+            font-size:15px;
+        }
+
+        button{
+            width:100%;
+            padding:14px;
+            margin-top:20px;
+            border:none;
+            border-radius:10px;
+            background:#0d6efd;
+            color:white;
+            font-size:17px;
+            cursor:pointer;
+        }
+
+        button:hover{
+            background:#0b5ed7;
+        }
+
+        #msg{
+            margin-top:15px;
+            text-align:center;
+            font-weight:bold;
+        }
+
+        a{
+            text-decoration:none;
+            color:#0d6efd;
+            font-weight:bold;
+        }
+
+        .login{
+            margin-top:20px;
+            text-align:center;
+        }
+    </style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>👵 CareBand</h1>
+
+<p class="subtitle">Create Your Account</p>
+
+<input type="text" id="name" placeholder="Full Name">
+
+<input type="number" id="age" placeholder="Age">
+
+<select id="gender">
+    <option value="">Select Gender</option>
+    <option>Male</option>
+    <option>Female</option>
+    <option>Other</option>
+</select>
+
+<input type="text" id="phone" placeholder="Phone Number">
+
+<input type="text" id="emergencyName" placeholder="Emergency Contact Name">
+
+<input type="text" id="emergencyPhone" placeholder="Emergency Contact Number">
+
+<input type="email" id="email" placeholder="Email">
+
+<input type="password" id="password" placeholder="Password">
+
+<input type="password" id="confirmPassword" placeholder="Confirm Password">
+
+<select id="role">
+
+<option value="">Select Role</option>
+<option value="elderly">👵 Elderly</option>
+<option value="caregiver">👨‍👩‍👧 Caregiver</option>
+<option value="volunteer">🧑‍🤝‍🧑 Volunteer</option>
+
+</select>
+
+<button onclick="registerUser()">
+Register
+</button>
+
+<p id="msg"></p>
+
+<div class="login">
+Already have an account?
+<a href="login.html">Login</a>
+</div>
+
+</div>
+
+<script type="module">
+
+import { auth, db } from "./firebaseconfig.js";
+
+import {
+createUserWithEmailAndPassword
+}
+from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+import {
+ref,
+set
+}
+from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+window.registerUser=function(){
+
+const name=document.getElementById("name").value.trim();
+const age=document.getElementById("age").value.trim();
+const gender=document.getElementById("gender").value;
+const phone=document.getElementById("phone").value.trim();
+const emergencyName=document.getElementById("emergencyName").value.trim();
+const emergencyPhone=document.getElementById("emergencyPhone").value.trim();
+const email=document.getElementById("email").value.trim();
+const password=document.getElementById("password").value;
+const confirm=document.getElementById("confirmPassword").value;
+const role=document.getElementById("role").value;
+const msg=document.getElementById("msg");
+
+msg.style.color="red";
+
+if(
+name==""||
+age==""||
+gender==""||
+phone==""||
+emergencyName==""||
+emergencyPhone==""||
+email==""||
+password==""||
+confirm==""||
+role==""
+){
+msg.innerHTML="Please fill all fields";
+return;
+}
+
+if(password!=confirm){
+msg.innerHTML="Passwords do not match";
+return;
+}
+
+if(password.length<6){
+msg.innerHTML="Password should be at least 6 characters";
+return;
+}
+
+createUserWithEmailAndPassword(auth,email,password)
+
+.then((userCredential)=>{
+
+const user=userCredential.user;
+
+set(ref(db,"users/"+user.uid),{
+
+name:name,
+age:age,
+gender:gender,
+phone:phone,
+emergencyName:emergencyName,
+emergencyPhone:emergencyPhone,
+email:email,
+role:role,
+registeredOn:new Date().toLocaleString()
+
+})
+
+.then(()=>{
+
+msg.style.color="green";
+msg.innerHTML="✅ Registration Successful";
+
+setTimeout(()=>{
+
+window.location.href="login.html";
+
+},2000);
+
+});
+
+})
+
+.catch((error)=>{
+
+msg.innerHTML=error.message;
+
+});
+
+}
+
+</script>
+
+</body>
+</html>

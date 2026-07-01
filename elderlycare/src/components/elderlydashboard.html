@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>CareBand - Elderly Dashboard</title>
+
+<style>
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Arial,sans-serif;
+}
+
+body{
+background:#eef4ff;
+}
+
+header{
+background:#1565C0;
+color:white;
+padding:20px;
+text-align:center;
+font-size:24px;
+font-weight:bold;
+box-shadow:0 4px 10px rgba(0,0,0,.2);
+}
+
+.container{
+width:95%;
+max-width:500px;
+margin:auto;
+padding:20px;
+}
+
+.card{
+background:white;
+padding:18px;
+border-radius:18px;
+margin-bottom:18px;
+box-shadow:0 4px 12px rgba(0,0,0,.12);
+}
+
+.card h2{
+color:#1565C0;
+margin-bottom:15px;
+}
+
+.profile{
+line-height:2;
+font-size:17px;
+}
+
+.bigButton{
+width:100%;
+padding:18px;
+font-size:22px;
+background:red;
+color:white;
+border:none;
+border-radius:15px;
+cursor:pointer;
+margin-top:15px;
+}
+
+.voiceButton{
+width:100%;
+padding:18px;
+font-size:20px;
+background:green;
+color:white;
+border:none;
+border-radius:15px;
+cursor:pointer;
+margin-top:15px;
+}
+
+.logout{
+width:100%;
+padding:15px;
+background:#333;
+color:white;
+border:none;
+border-radius:12px;
+font-size:18px;
+cursor:pointer;
+}
+
+.status{
+margin-top:15px;
+font-weight:bold;
+text-align:center;
+color:#1565C0;
+}
+</style>
+
+</head>
+
+<body>
+
+<header>❤️ CareBand</header>
+
+<div class="container">
+
+<div class="card">
+
+<h2>👋 Welcome</h2>
+
+<div class="profile">
+
+<p><strong>Name:</strong> <span id="name">Loading...</span></p>
+<p><strong>Age:</strong> <span id="age">Loading...</span></p>
+<p><strong>Gender:</strong> <span id="gender">Loading...</span></p>
+<p><strong>Phone:</strong> <span id="phone">Loading...</span></p>
+<p><strong>Emergency Contact:</strong> <span id="emergencyName">Loading...</span></p>
+<p><strong>Emergency Phone:</strong> <span id="emergencyPhone">Loading...</span></p>
+
+</div>
+
+</div>
+
+<div class="card">
+
+<h2>🚨 Emergency</h2>
+
+<button class="bigButton" id="alertBtn">🚨 SOS Emergency</button>
+
+<button class="voiceButton" id="voiceBtn">🎤 Voice Emergency</button>
+
+<p class="status" id="status">Ready</p>
+
+</div>
+
+<div class="card">
+
+<h2>💊 Medicine Reminder</h2>
+
+<p>☀ Morning Medicine - 8:00 AM</p>
+<p>🌞 Afternoon Medicine - 2:00 PM</p>
+<p>🌙 Night Medicine - 8:00 PM</p>
+
+</div>
+
+<button class="logout" id="logoutBtn">Logout</button>
+
+</div>
+
+<script type="module">
+
+import { auth, db } from "./firebaseconfig.js";
+
+import {
+onAuthStateChanged,
+signOut
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+import {
+ref,
+get,
+push
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+const status = document.getElementById("status");
+
+let currentUserData = null;
+
+// ================= LOAD USER =================
+onAuthStateChanged(auth, async (user) => {
+
+if (user) {
+
+const snapshot = await get(ref(db, "users/" + user.uid));
+
+if (snapshot.exists()) {
+currentUserData = snapshot.val();
+
+document.getElementById("name").innerText = currentUserData.name || "";
+document.getElementById("age").innerText = currentUserData.age || "";
+document.getElementById("gender").innerText = currentUserData.gender || "";
+document.getElementById("phone").innerText = currentUserData.phone || "";
+document.getElementById("emergencyName").innerText = currentUserData.emergencyName || "";
+document.getElementById("emergencyPhone").innerText = currentUserData.emergencyPhone || "";
+}
+
+} else {
+window.location.href = "login.html";
+}
+
+});
+
+
+// ================= LOGOUT =================
+document.getElementById("logoutBtn").onclick = () => {
+signOut(auth).then(() => {
+window.location.href = "login.html";
+});
+};
+
+
+// ================= SOS =================
+document.getElementById("alertBtn").addEventListener("click", () => {
+sendAlert("NEED IMMEDIATE HELP");
+});
+
+
+// ================= SEND ALERT =================
+function sendAlert(messageText) {
+
+status.innerHTML = "📍 Getting Location...";
+
+navigator.geolocation.getCurrentPosition((position) => {
+
+const lat = position.coords.latitude;
+const lng = position.coords.longitude;
+
+status.innerHTML = "📤 Sending Alert...";
+
+push(ref(db, "alerts"), {
+
+elderlyUID: auth.currentUser.uid,
+elderlyName: currentUserData?.name || "Unknown",
+message: String(messageText || "NEED IMMEDIATE HELP"),
+latitude: lat,
+longitude: lng,
+time: new Date().toLocaleString(),
+status: "Waiting for Help"
+
+}).then(() => {
+
+status.innerHTML = "✅ Emergency Alert Sent Successfully";
+
+});
+
+}, () => {
+status.innerHTML = "❌ Location Permission Denied";
+});
+
+}
+
+
+// ================= VOICE =================
+document.getElementById("voiceBtn").addEventListener("click", startVoice);
+
+function startVoice() {
+
+const SpeechRecognition =
+window.SpeechRecognition || window.webkitSpeechRecognition;
+
+if (!SpeechRecognition) {
+status.innerHTML = "❌ Voice not supported";
+return;
+}
+
+const recognition = new SpeechRecognition();
+recognition.lang = "en-US";
+recognition.start();
+
+status.innerHTML = "🎤 Listening...";
+
+recognition.onresult = (event) => {
+
+const speech = event.results[0][0].transcript.toLowerCase();
+
+status.innerHTML = "🗣 You said: " + speech;
+
+if (
+speech.includes("help") ||
+speech.includes("emergency") ||
+speech.includes("save me")
+) {
+sendAlert("NEED IMMEDIATE HELP");
+} else {
+status.innerHTML = "❌ No emergency word detected";
+}
+
+};
+
+}
+
+</script>
+
+</body>
+</html>
