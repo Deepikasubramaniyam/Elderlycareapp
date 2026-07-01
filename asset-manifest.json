@@ -1,0 +1,16 @@
+{
+  "files": {
+    "main.css": "/Elderlycareapp/static/css/main.f855e6bc.css",
+    "main.js": "/Elderlycareapp/static/js/main.de7e105e.js",
+    "static/js/453.ee98175b.chunk.js": "/Elderlycareapp/static/js/453.ee98175b.chunk.js",
+    "static/media/logo.svg": "/Elderlycareapp/static/media/logo.6ce24c58023cc2f8fd88fe9d219db6c6.svg",
+    "index.html": "/Elderlycareapp/index.html",
+    "main.f855e6bc.css.map": "/Elderlycareapp/static/css/main.f855e6bc.css.map",
+    "main.de7e105e.js.map": "/Elderlycareapp/static/js/main.de7e105e.js.map",
+    "453.ee98175b.chunk.js.map": "/Elderlycareapp/static/js/453.ee98175b.chunk.js.map"
+  },
+  "entrypoints": [
+    "static/css/main.f855e6bc.css",
+    "static/js/main.de7e105e.js"
+  ]
+}
